@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Keyword Suggestion Crawler</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #0b1220;
+        --card: rgba(255, 255, 255, 0.06);
+        --text: rgba(255, 255, 255, 0.92);
+        --muted: rgba(255, 255, 255, 0.7);
+        --border: rgba(255, 255, 255, 0.12);
+        --accent: #79a6ff;
+        --danger: #ff6b6b;
+        --ok: #2ee59d;
+      }
+
+      @media (prefers-color-scheme: light) {
+        :root {
+          --bg: #f6f8ff;
+          --card: rgba(0, 0, 0, 0.04);
+          --text: rgba(0, 0, 0, 0.88);
+          --muted: rgba(0, 0, 0, 0.62);
+          --border: rgba(0, 0, 0, 0.12);
+          --accent: #2f61ff;
+          --danger: #c71d1d;
+          --ok: #0a7a4b;
+        }
+      }
+
+      html, body {
+        height: 100%;
+      }
+
+      body {
+        margin: 0;
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial,
+          "Apple Color Emoji", "Segoe UI Emoji";
+        background:
+          linear-gradient(rgba(11, 18, 32, 0.18), rgba(11, 18, 32, 0.25)),
+          url("/background.png?v=3") center center / cover no-repeat;
+        background-color: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+      }
+
+      .wrap {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 40px 18px 60px;
+      }
+
+      .title {
+        display: flex;
+        gap: 14px;
+        align-items: baseline;
+        flex-wrap: wrap;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 28px;
+        letter-spacing: -0.02em;
+      }
+
+      .subtitle {
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .card {
+        margin-top: 18px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 16px;
+        backdrop-filter: blur(8px);
+      }
+
+      .row {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 10px;
+      }
+
+      input {
+        width: 100%;
+        padding: 12px 12px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: rgba(0, 0, 0, 0.12);
+        color: var(--text);
+        outline: none;
+      }
+
+      @media (prefers-color-scheme: light) {
+        input {
+          background: rgba(255, 255, 255, 0.7);
+        }
+      }
+
+      button {
+        padding: 12px 14px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: rgba(121, 166, 255, 0.22);
+        color: var(--text);
+        font-weight: 650;
+        cursor: pointer;
+        transition: transform 0.06s ease, background 0.12s ease;
+      }
+      button:active {
+        transform: translateY(1px);
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      .meta {
+        margin-top: 10px;
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .pill {
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 6px 10px;
+        background: rgba(0, 0, 0, 0.12);
+      }
+      @media (prefers-color-scheme: light) {
+        .pill {
+          background: rgba(255, 255, 255, 0.6);
+        }
+      }
+
+      .grid {
+        margin-top: 14px;
+        display: grid;
+        grid-template-columns: 1.2fr 0.8fr;
+        gap: 12px;
+      }
+      @media (max-width: 860px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .h {
+        margin: 0 0 10px;
+        font-size: 14px;
+        color: var(--muted);
+        font-weight: 650;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        overflow: hidden;
+        border-radius: 12px;
+      }
+
+      th, td {
+        padding: 10px 10px;
+        border-bottom: 1px solid var(--border);
+        text-align: left;
+        font-size: 13px;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 650;
+      }
+
+      .err {
+        color: var(--danger);
+        font-size: 13px;
+        white-space: pre-wrap;
+      }
+
+      .ok {
+        color: var(--ok);
+        font-size: 13px;
+      }
+
+      .small {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 10px;
+        line-height: 1.45;
+      }
+
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        font-size: 0.95em;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="title">
+        <h1>Keyword Suggestion Crawler</h1>
+        <div class="subtitle">Paste a site URL → crawl internal pages → get keyword ideas</div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <input id="url" placeholder="example.com or https://example.com" autocomplete="off" />
+          <button id="go">Analyze</button>
+        </div>
+        <div class="meta" id="meta"></div>
+        <div class="small">
+          Notes: This crawler only follows <b>internal links</b> and stops after a limited number of pages/time to keep it safe.
+          If a site blocks bots or needs login, results may be limited.
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <div class="h">Top suggested keywords</div>
+          <div id="keywords"></div>
+        </div>
+        <div class="card">
+          <div class="h">Crawl details</div>
+          <div id="details"></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+
+      function esc(s) {
+        return String(s).replace(/[&<>"']/g, (c) => ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;"
+        }[c]));
+      }
+
+      function renderMeta(result) {
+        const parts = [
+          `<span class="pill"><b>Origin</b> ${esc(result.origin)}</span>`,
+          `<span class="pill"><b>Niche</b> ${esc(result.niche || "Unknown")}</span>`,
+          `<span class="pill"><b>Crawled</b> ${result.crawledPages}</span>`,
+          `<span class="pill"><b>Analyzed</b> ${result.analyzedPages}</span>`,
+          `<span class="pill"><b>Limits</b> pages=${result.maxPages}, depth=${result.maxDepth}, seconds=${result.maxSeconds}</span>`
+        ];
+        $("meta").innerHTML = parts.join("");
+      }
+
+      function renderKeywords(list) {
+        if (!list || list.length === 0) {
+          $("keywords").innerHTML = `<div class="err">No keywords found (maybe no HTML pages were crawled).</div>`;
+          return;
+        }
+        const rows = list.map((k) => `
+          <tr>
+            <td><code>${esc(k.term)}</code></td>
+            <td>${Number(k.score).toFixed(2)}</td>
+            <td>${k.count}</td>
+            <td>${k.docFrequency}</td>
+          </tr>
+        `).join("");
+        $("keywords").innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>Keyword</th>
+                <th>Score</th>
+                <th>Count</th>
+                <th>Pages</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `;
+      }
+
+      function renderNicheTerms(result) {
+        const terms = result.nicheTerms || [];
+        if (!terms.length) return "";
+        return `<div class="small"><b>Niche terms:</b> ${esc(terms.join(", "))}</div>`;
+      }
+
+      function renderDetails(result) {
+        const errs = (result.errors || []).slice(0, 10);
+        const errHtml = errs.length
+          ? `<div class="err"><b>Errors (first ${errs.length})</b>\n${esc(errs.map(e => `${e.url}\n  ${e.error}`).join("\n"))}</div>`
+          : `<div class="ok"><b>No fetch errors</b></div>`;
+
+        const pages = (result.pages || []).slice(0, 15);
+        const pageRows = pages.map((p) => `
+          <tr>
+            <td style="max-width: 440px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${esc(p.url)}">${esc(p.url)}</td>
+            <td>${p.skipped ? "skipped" : "ok"}</td>
+            <td>${p.textChars}</td>
+          </tr>
+        `).join("");
+
+        $("details").innerHTML = `
+          ${errHtml}
+          <div style="height: 10px"></div>
+          <table>
+            <thead>
+              <tr>
+                <th>Page</th>
+                <th>Status</th>
+                <th>Text chars</th>
+              </tr>
+            </thead>
+            <tbody>${pageRows}</tbody>
+          </table>
+          <div class="small">Showing first ${pages.length} pages.</div>
+        `;
+      }
+
+      async function analyze() {
+        const url = $("url").value.trim();
+        const isLocalhost = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+        const apiBase = isLocalhost ? location.origin : "http://localhost:5173";
+        const apiUrl = `${apiBase}/api/analyze`;
+        $("meta").innerHTML = "";
+        $("keywords").innerHTML = `<div class="small">Working…</div>`;
+        $("details").innerHTML = "";
+        $("go").disabled = true;
+        try {
+          const res = await fetch(apiUrl, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ url })
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            $("keywords").innerHTML = `<div class="err">${esc(data.error || "Request failed")}</div>`;
+            return;
+          }
+          renderMeta(data);
+          renderKeywords((data.recommendedKeywords && data.recommendedKeywords.length) ? data.recommendedKeywords : data.topKeywords);
+          renderDetails(data);
+          $("keywords").innerHTML += renderNicheTerms(data);
+        } catch (e) {
+          const msg = e && e.message ? e.message : "Network error";
+          $("keywords").innerHTML =
+            `<div class="err">${esc(msg)}\n` +
+            `Could not reach backend at ${esc(apiUrl)}.\n` +
+            `Start server in project folder with: npm run dev</div>`;
+        } finally {
+          $("go").disabled = false;
+        }
+      }
+
+      $("go").addEventListener("click", analyze);
+      $("url").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") analyze();
+      });
+    </script>
+  </body>
+</html>
+
